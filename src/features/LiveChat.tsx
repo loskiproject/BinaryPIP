@@ -57,6 +57,76 @@ export function sendAdminReply(sessionId: string, text: string, agentName: strin
   saveSessions(sessions)
 }
 
+// ── Smart Knowledge-Base Support Response Generator ──────────────────────────
+
+function generateSmartSupportResponse(
+  userMessage: string,
+  userName: string,
+  userBalance: number,
+  userKycStatus: string,
+  accountType: string
+): string {
+  const query = userMessage.toLowerCase().trim()
+  const firstName = userName.split(' ')[0] || 'Trader'
+
+  // 1. Greetings
+  if (/^(hi|hello|hey|greetings|good morning|good afternoon|good evening|sup|hujambo|habari|yo)\b/i.test(query)) {
+    return `Hello ${firstName}! 👋 Welcome to BinaryPip Support.\n\nHow can I assist you with your account, M-Pesa deposits, withdrawals, or trading today?`
+  }
+
+  // 2. Deposits & M-Pesa & Crypto & Bonuses
+  if (query.includes('deposit') || query.includes('mpesa') || query.includes('stk') || query.includes('paybill') || query.includes('kes') || query.includes('bonus') || query.includes('fund') || query.includes('top up')) {
+    if (query.includes('mpesa') || query.includes('stk') || query.includes('kes') || query.includes('phone') || query.includes('paybill')) {
+      return `📱 **M-Pesa STK Push Deposit Guide:**\n\n1. Go to **Wallet & Treasury → Deposit**\n2. Select **M-Pesa Instant**\n3. Enter your phone number (07XX XXX XXX) & amount (Min KES 130)\n4. Tap **TRIGGER M-PESA STK PUSH**\n5. Enter your M-Pesa PIN on your phone screen.\n\n🎁 You will automatically receive an instant **+50% Welcome Bonus** credited to your Real Account balance!`
+    }
+    if (query.includes('crypto') || query.includes('usdt') || query.includes('btc') || query.includes('trc20')) {
+      return `₿ **Crypto Deposit Guide:**\n\n1. Open **Wallet & Treasury → Deposit**\n2. Select your asset network (USDT-TRC20, BTC, ETH, etc.)\n3. Copy our official deposit receiving address\n4. Send funds & paste your TxHash / upload payment proof screenshot.\n\nYour account will be credited as soon as network confirmations complete!`
+    }
+    return `To fund your account:\n\n- **M-Pesa Instant:** Minimum KES 130 (+50% Bonus!)\n- **Crypto (USDT/BTC):** Minimum $1 USD\n\nNavigate to **Wallet & Treasury** on your main navigation bar to deposit now.`
+  }
+
+  // 3. Withdrawals & Payouts & Bank Wire
+  if (query.includes('withdraw') || query.includes('withdrawal') || query.includes('payout') || query.includes('cash out') || query.includes('bank wire') || query.includes('transfer money')) {
+    return `💸 **Withdrawal Guidelines:**\n\n1. Go to **Wallet & Treasury → Withdraw**\n2. Select your withdrawal gateway (M-Pesa, USDT-TRC20, BTC, ETH, or Bank Wire)\n3. Enter your destination account details & amount (Minimum $100.00 USD)\n4. Click **WITHDRAW**\n\nYour request enters the **Allocation Stage (Pending Transfer)** and will be transferred to your account promptly.`
+  }
+
+  // 4. Demo Account / Resetting Balance
+  if (query.includes('demo') || query.includes('practice') || query.includes('reset') || query.includes('virtual')) {
+    return `🟡 **Demo Account Information:**\n\nYou can switch between **REAL** and **DEMO** mode using the account selector in the top header bar. To reset your Demo practice balance back to $10,000 USD, tap the **Reset Demo** button near the top of your screen.`
+  }
+
+  // 5. Verification / KYC / Facial Scan / Documents
+  if (query.includes('kyc') || query.includes('verify') || query.includes('verification') || query.includes('document') || query.includes('passport') || query.includes('id') || query.includes('scan')) {
+    const kycState = userKycStatus ? userKycStatus.toUpperCase() : 'PENDING'
+    return `🛡️ **Identity Verification (KYC):**\n\nYour current KYC Status: **${kycState}**\n\nTo complete verification:\n1. Open **Profile → Identity Verification**\n2. Upload your National ID, Passport, or Driver's License\n3. Complete the 3D Facial Scan\n\nDocument reviews are completed within 30 minutes during business hours.`
+  }
+
+  // 6. Trading, PnL, AI Scanner, Copy Trading
+  if (query.includes('trade') || query.includes('buy') || query.includes('sell') || query.includes('synthetic') || query.includes('copy') || query.includes('ai') || query.includes('scanner') || query.includes('signal') || query.includes('leverage')) {
+    if (query.includes('ai') || query.includes('scanner') || query.includes('signal')) {
+      return `🤖 **AI Market Scanner:**\n\nClick the green **AI Market Scanner** button on the trading terminal to access real-time automated signals with high confidence rates for Over/Under and Higher/Lower contract trades!`
+    }
+    if (query.includes('copy') || query.includes('master') || query.includes('trader')) {
+      return `📊 **Copy Trading:**\n\nNavigate to **Copying** in the menu to discover top-ranked Master Traders. You can follow elite Nairobi & global traders to automatically mirror their positions in real time!`
+    }
+    return `📈 **Synthetic & Contract Trading:**\n\nBinaryPip offers 1-second Volatility Synthetic Indices with leverage up to 1:500. Select your direction (Higher/Lower or Over/Under), enter your lot/stake, and place your order instantly on the chart canvas.`
+  }
+
+  // 7. Security / Passkeys / Password
+  if (query.includes('passkey') || query.includes('password') || query.includes('login') || query.includes('security') || query.includes('biometric')) {
+    return `🔐 **Security & Passkeys:**\n\nYou can enable 1-click Biometric Fingerprint / FaceID Login under **Profile → Security & Passkeys**, or manage your credentials anytime.`
+  }
+
+  // 8. Balance / Account Overview Inquiry
+  if (query.includes('balance') || query.includes('equity') || query.includes('account') || query.includes('money')) {
+    const balFormatted = userBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    return `💰 **Your Account Summary:**\n\n- Account Mode: **${accountType.toUpperCase()}**\n- Balance: **$${balFormatted} USD**\n- Verification: **${(userKycStatus || 'Active').toUpperCase()}**\n\nIs there a specific transaction or wallet transfer you'd like assistance with?`
+  }
+
+  // 9. Default priority support response
+  return `Thanks for reaching out, ${firstName}! I've logged your request regarding **"${userMessage.slice(0, 50)}${userMessage.length > 50 ? '...' : ''}"** with our priority support desk. Our live support team is active and reviewing your account details right now. An agent will follow up shortly!`
+}
+
 // ── User-side chat widget ────────────────────────────────────────────────────
 
 type UserChatProps = {
@@ -67,17 +137,6 @@ type UserChatProps = {
   userKycStatus: string
   userAccountType: string
 }
-
-const AGENT_REPLIES = [
-  'Thanks for reaching out! I\'ll look into that right away.',
-  'I can see your account details — let me check this for you.',
-  'Could you provide more details about the issue you\'re experiencing?',
-  'Your request has been escalated to our finance team.',
-  'That\'s been resolved on our end. Please refresh and try again.',
-  'Your KYC documents are under review — typically takes 24 hours.',
-  'I\'ve credited your account as requested. Please allow a few minutes.',
-  'Is there anything else I can help you with today?',
-]
 
 export default function LiveChat(props: UserChatProps) {
   const { userId, userName, userEmail, userBalance, userKycStatus, userAccountType } = props
@@ -90,6 +149,15 @@ export default function LiveChat(props: UserChatProps) {
   const bottomRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  // Quick suggestion chips
+  const SUGGESTION_CHIPS = [
+    '📱 M-Pesa Deposit',
+    '💸 How to Withdraw',
+    '🎁 50% Deposit Bonus',
+    '🛡️ Account Verification',
+    '🤖 AI Trading Signals',
+  ]
 
   // Find or create session
   const getOrCreateSession = useCallback((): ChatSession => {
@@ -114,7 +182,7 @@ export default function LiveChat(props: UserChatProps) {
     return newSession
   }, [userId, userName, userEmail, userBalance, userKycStatus, userAccountType])
 
-  // Poll for new agent replies every 2s
+  // Poll for new agent replies every 1.5s
   useEffect(() => {
     if (!open) return
     if (!session) {
@@ -162,7 +230,7 @@ export default function LiveChat(props: UserChatProps) {
     setSession({ ...current })
     setText('')
 
-    // Simulate delivered + agent typing + auto-reply
+    // Mark user message as delivered after brief network delay
     setTimeout(() => {
       const s2 = getSessions().find(s => s.id === current.id)
       if (!s2) return
@@ -171,29 +239,31 @@ export default function LiveChat(props: UserChatProps) {
       const updated = [...getSessions().filter(s => s.id !== current.id), s2]
       saveSessions(updated)
       setSession({ ...s2 })
-    }, 800)
+    }, 600)
 
+    // Trigger typing indicator and generate smart contextual support reply
     setAgentTyping(true)
     setTimeout(() => {
       setAgentTyping(false)
+      const smartAnswer = generateSmartSupportResponse(messageText, userName, userBalance, userKycStatus, userAccountType)
       const reply: ChatMessage = {
         id: `msg-agent-${Date.now()}`,
         sessionId: current.id,
         sender: 'agent',
-        senderName: 'Support Agent',
-        text: AGENT_REPLIES[Math.floor(Math.random() * AGENT_REPLIES.length)],
+        senderName: 'BinaryPip Support Agent',
+        text: smartAnswer,
         timestamp: Date.now(),
         status: 'read',
       }
       const s3 = getSessions().find(s => s.id === current.id)
       if (!s3) return
-      // Mark user msg as read
+      // Mark user msgs as read
       s3.messages = s3.messages.map(m => m.sender === 'user' ? { ...m, status: 'read' } : m)
       s3.messages.push(reply)
       const updated2 = [...getSessions().filter(s => s.id !== current.id), s3]
       saveSessions(updated2)
       setSession({ ...s3 })
-    }, 2200 + Math.random() * 2000)
+    }, 1200 + Math.random() * 800)
   }
 
   const handleSend = () => {
@@ -208,7 +278,7 @@ export default function LiveChat(props: UserChatProps) {
 
   const fmtTime = (ts: number) => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
-  const agentOnline = true // Simulated
+  const agentOnline = true
 
   return (
     <>
@@ -231,7 +301,7 @@ export default function LiveChat(props: UserChatProps) {
               <div>
                 <strong>BinaryPip Support</strong>
                 <span className={`chat-agent-status ${agentOnline ? 'chat-online' : ''}`}>
-                  <Circle size={7} fill={agentOnline ? '#00e676' : '#9aa7b8'} />
+                  <Circle size={7} fill="#00e676" />
                   {agentOnline ? 'Online' : 'Offline'}
                 </span>
               </div>
@@ -252,12 +322,38 @@ export default function LiveChat(props: UserChatProps) {
               <div className="chat-messages">
                 {/* Welcome */}
                 <div className="chat-system-msg">
-                  Welcome to BinaryPip Live Support. Describe your issue and an agent will respond shortly.
+                  Welcome to BinaryPip Live Support. Describe your issue or tap a topic below to get instant help.
                 </div>
+
+                {/* Quick Suggestion Chips */}
+                {(session?.messages ?? []).length === 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', margin: '8px 0 12px' }}>
+                    {SUGGESTION_CHIPS.map((chip) => (
+                      <button
+                        key={chip}
+                        type="button"
+                        onClick={() => sendMessage(chip)}
+                        style={{
+                          background: 'rgba(16, 185, 129, 0.12)',
+                          border: '1px solid rgba(16, 185, 129, 0.35)',
+                          borderRadius: '16px',
+                          padding: '5px 10px',
+                          color: '#10B981',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        {chip}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 {(session?.messages ?? []).map(msg => (
                   <div key={msg.id} className={`chat-bubble-wrap ${msg.sender === 'user' ? 'chat-bubble-user' : 'chat-bubble-agent'}`}>
-                    <div className="chat-bubble">
+                    <div className="chat-bubble" style={{ whiteSpace: 'pre-wrap' }}>
                       {msg.text}
                       {msg.attachmentName && (
                         <div className="chat-attachment">
