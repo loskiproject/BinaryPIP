@@ -397,17 +397,19 @@ export default function CopyTradingHub({
       return true
     })
 
-  const filteredTraders = allCombinedTraders.filter(trader => {
-    const matchesSearch = trader.name.toLowerCase().includes(search.toLowerCase()) ||
-                          trader.bio.toLowerCase().includes(search.toLowerCase()) ||
-                          trader.specialty.toLowerCase().includes(search.toLowerCase())
-    const matchesRisk = riskFilter === 'All' || trader.risk === riskFilter
-    const matchesVerification = verificationFilter === 'All' ||
-      (verificationFilter === 'Verified' && trader.isVerified) ||
-      (verificationFilter === 'Unverified' && !trader.isVerified)
+  const filteredTraders = allCombinedTraders
+    .filter(trader => {
+      const matchesSearch = trader.name.toLowerCase().includes(search.toLowerCase()) ||
+                            trader.bio.toLowerCase().includes(search.toLowerCase()) ||
+                            trader.specialty.toLowerCase().includes(search.toLowerCase())
+      const matchesRisk = riskFilter === 'All' || trader.risk === riskFilter
+      const matchesVerification = verificationFilter === 'All' ||
+        (verificationFilter === 'Verified' && trader.isVerified) ||
+        (verificationFilter === 'Unverified' && !trader.isVerified)
 
-    return matchesSearch && matchesRisk && matchesVerification
-  })
+      return matchesSearch && matchesRisk && matchesVerification
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }))
 
   const verifiedCount = allCombinedTraders.filter(t => t.isVerified).length
 
