@@ -1606,7 +1606,7 @@ export default function AdminDashboard({ currentUser }: Props) {
       void fetchMasterTraderAppsFromDatabase(false)
       void fetchCopySubscriptionsFromDatabase()
       void fetchSecurityFromDatabase()
-    }, 4000)
+    }, 1500)
 
     const handleStorageEvent = (e: StorageEvent) => {
       if (e.key === 'binarypip_pending_transactions' || e.key === 'exstrade_deposit_request' || e.key === 'binarypip_master_trader_apps') {
@@ -1622,8 +1622,21 @@ export default function AdminDashboard({ currentUser }: Props) {
         void fetchSecurityFromDatabase()
       }
     }
+    const handleTransactionSubmitted = (e: Event) => {
+      const customEvent = e as CustomEvent
+      if (customEvent.detail) {
+        const newTxn = customEvent.detail
+        setTransactions(curr => {
+          if (curr.some(t => t.id === newTxn.id)) return curr
+          return [newTxn, ...curr]
+        })
+      }
+      void fetchTransactionsFromDatabase()
+    }
+
     window.addEventListener('storage', handleStorageEvent)
     window.addEventListener('message', handleWindowMessage)
+    window.addEventListener('binarypip_transaction_submitted', handleTransactionSubmitted)
 
     let channel: any = null
     if (supabase) {
@@ -1659,6 +1672,7 @@ export default function AdminDashboard({ currentUser }: Props) {
       clearInterval(timer)
       window.removeEventListener('storage', handleStorageEvent)
       window.removeEventListener('message', handleWindowMessage)
+      window.removeEventListener('binarypip_transaction_submitted', handleTransactionSubmitted)
       if (supabase && channel) {
         void supabase.removeChannel(channel)
       }

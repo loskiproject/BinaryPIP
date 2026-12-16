@@ -2478,9 +2478,43 @@ export default function App() {
       // silent
     }
 
+    const finalTxnId = transactionId || `txn-d-${Date.now()}`
+    const finalCreatedAt = createdAt || new Date().toISOString()
+
+    const newPendingTxn = {
+      id: finalTxnId,
+      userId: authUserId || activeUserId,
+      userName: user?.fullName || 'Client User',
+      userEmail: user?.email || `user_${(authUserId || activeUserId).substring(0, 8)}@binarypip.com`,
+      type: 'deposit' as const,
+      amount: depositAmount,
+      asset: 'USD',
+      status: 'pending' as const,
+      method: network,
+      createdAt: finalCreatedAt,
+      referenceId: reference || '',
+    }
+
+    try {
+      const localStr = localStorage.getItem('binarypip_pending_transactions')
+      const queue = localStr ? JSON.parse(localStr) : []
+      queue.unshift(newPendingTxn)
+      localStorage.setItem('binarypip_pending_transactions', JSON.stringify(queue.slice(0, 50)))
+    } catch {
+      // silent
+    }
+
+    try {
+      window.dispatchEvent(new Event('storage'))
+      window.postMessage({ type: 'EXSTRADE_TRANSACTION_SUBMITTED' }, '*')
+      window.dispatchEvent(new CustomEvent('binarypip_transaction_submitted', { detail: newPendingTxn }))
+    } catch {
+      // silent
+    }
+
     recordFundingHistory({
-      id: transactionId,
-      createdAt,
+      id: finalTxnId,
+      createdAt: finalCreatedAt,
       type: 'deposit',
       amount: depositAmount,
       creditedAmount: totalAdded,
@@ -2591,9 +2625,43 @@ export default function App() {
       }
     }
 
+    const finalTxnId = transactionId || `txn-w-${Date.now()}`
+    const finalCreatedAt = createdAt || new Date().toISOString()
+
+    const newPendingTxn = {
+      id: finalTxnId,
+      userId: activeUserId,
+      userName: user?.fullName || 'Client User',
+      userEmail: user?.email || `user_${activeUserId.substring(0, 8)}@binarypip.com`,
+      type: 'withdrawal' as const,
+      amount: withdrawalAmount,
+      asset: 'USD',
+      status: 'pending' as const,
+      method: network,
+      createdAt: finalCreatedAt,
+      referenceId: destination,
+    }
+
+    try {
+      const localStr = localStorage.getItem('binarypip_pending_transactions')
+      const queue = localStr ? JSON.parse(localStr) : []
+      queue.unshift(newPendingTxn)
+      localStorage.setItem('binarypip_pending_transactions', JSON.stringify(queue.slice(0, 50)))
+    } catch {
+      // silent
+    }
+
+    try {
+      window.dispatchEvent(new Event('storage'))
+      window.postMessage({ type: 'EXSTRADE_TRANSACTION_SUBMITTED' }, '*')
+      window.dispatchEvent(new CustomEvent('binarypip_transaction_submitted', { detail: newPendingTxn }))
+    } catch {
+      // silent
+    }
+
     recordFundingHistory({
-      id: transactionId,
-      createdAt,
+      id: finalTxnId,
+      createdAt: finalCreatedAt,
       type: 'withdrawal',
       amount: withdrawalAmount,
       creditedAmount: withdrawalAmount,
