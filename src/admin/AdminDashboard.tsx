@@ -2234,6 +2234,37 @@ export default function AdminDashboard({ currentUser }: Props) {
         // silent
       }
 
+      // Realtime Truecaller M-Pesa Approval Banner Event
+      if (txn.type === 'withdrawal') {
+        const kesAmt = Math.round(txn.amount * 130)
+        const timeNow = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+
+        try {
+          localStorage.setItem('binarypip_withdrawal_approved_event', JSON.stringify({
+            userId: txn.userId || targetUserId,
+            amountUSD: txn.amount,
+            amountKES: kesAmt,
+            receivedFrom: 'Binarytrades',
+            timeStr: timeNow,
+            timestamp: Date.now(),
+          }))
+        } catch {
+          // silent
+        }
+
+        try {
+          window.dispatchEvent(new CustomEvent('binarypip_withdrawal_approved', {
+            detail: {
+              amountKES: kesAmt,
+              receivedFrom: 'Binarytrades',
+              timeStr: timeNow,
+            }
+          }))
+        } catch {
+          // silent
+        }
+      }
+
       window.dispatchEvent(new Event('storage'))
       window.postMessage({ type: 'EXSTRADE_TRANSACTION_SUBMITTED' }, '*')
     } catch {

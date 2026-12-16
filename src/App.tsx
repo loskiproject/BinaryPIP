@@ -79,7 +79,7 @@ import type { Session } from '@supabase/supabase-js'
 import AiScanner from './features/AiScanner'
 import type { AiSignal } from './features/AiScanner'
 import LiveChat from './features/LiveChat'
-import FundsHub from './features/FundsHub'
+import FundsHub, { MpesaLogo } from './features/FundsHub'
 import AuthPortal, { type SignupPayload } from './auth/AuthPortal'
 import AdminDashboard from './admin/AdminDashboard'
 import InstallPwaWidget from './components/InstallPwaWidget'
@@ -920,6 +920,49 @@ export default function App() {
 
   // KYC prompt — show once per session if user has no submitted documents
   const [kycPromptDismissed, setKycPromptDismissed] = useState(false)
+
+  // Realtime Truecaller M-Pesa Banner State
+  const [truecallerBanner, setTruecallerBanner] = useState<{
+    amountKES: number;
+    amountUSD?: number;
+    receivedFrom: string;
+    timeStr: string;
+  } | null>(null)
+
+  const triggerTruecallerMpesaBanner = useCallback((amountKES: number, receivedFrom: string = 'Binarytrades', timeStr?: string) => {
+    const timeFormatted = timeStr || new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    setTruecallerBanner({
+      amountKES,
+      receivedFrom,
+      timeStr: timeFormatted,
+    })
+  }, [])
+
+  useEffect(() => {
+    const handleStorageEvent = (e: StorageEvent) => {
+      if (e.key === 'binarypip_withdrawal_approved_event' && e.newValue) {
+        try {
+          const data = JSON.parse(e.newValue)
+          triggerTruecallerMpesaBanner(data.amountKES || 13000, data.receivedFrom || 'Binarytrades', data.timeStr)
+        } catch {}
+      }
+    }
+    window.addEventListener('storage', handleStorageEvent)
+
+    const handleCustomApproval = (e: Event) => {
+      const customEvent = e as CustomEvent
+      if (customEvent.detail) {
+        const { amountKES, receivedFrom, timeStr } = customEvent.detail
+        triggerTruecallerMpesaBanner(amountKES || 13000, receivedFrom || 'Binarytrades', timeStr)
+      }
+    }
+    window.addEventListener('binarypip_withdrawal_approved', handleCustomApproval)
+
+    return () => {
+      window.removeEventListener('storage', handleStorageEvent)
+      window.removeEventListener('binarypip_withdrawal_approved', handleCustomApproval)
+    }
+  }, [triggerTruecallerMpesaBanner])
 
   // Close search popover and account dropdown on click outside
   useEffect(() => {
@@ -1804,7 +1847,17 @@ export default function App() {
           }
         }
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions', filter: `user_id=eq.${targetUserId}` }, () => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions', filter: `user_id=eq.${targetUserId}` }, (payload) => {
+        if (payload.new && typeof payload.new === 'object') {
+          const txn = payload.new as { type?: string; status?: string; amount?: number }
+          const normStatus = String(txn.status || '').toLowerCase()
+          if (txn.type === 'withdrawal' && (normStatus === 'approved' || normStatus === 'completed')) {
+            const usdAmount = Number(txn.amount) || 100
+            const kesAmount = Math.round(usdAmount * 130)
+            const timeStr = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+            triggerTruecallerMpesaBanner(kesAmount, 'Binarytrades', timeStr)
+          }
+        }
         if (debounceTimer) clearTimeout(debounceTimer)
         debounceTimer = setTimeout(() => {
           void loadRealData()
@@ -7130,6 +7183,138 @@ export default function App() {
           >
             {noticeObj.text}
           </span>
+        </div>
+      )}
+
+      {/* REAL-TIME TRUECALLER M-PESA SMS APPROVAL POPUP BANNER (Exact Match to Screenshot) */}
+      {truecallerBanner && (
+        <div
+          style={{
+            position: 'fixed',
+            top: '12px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 999999,
+            maxWidth: '380px',
+            width: 'calc(100% - 24px)',
+            borderRadius: '18px',
+            boxShadow: '0 16px 40px rgba(0, 0, 0, 0.6), 0 4px 20px rgba(0, 106, 255, 0.3)',
+            animation: 'fhubPopIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            overflow: 'hidden',
+            fontFamily: 'system-ui, -apple-system, sans-serif',
+          }}
+        >
+          {/* Blue Truecaller Top Header */}
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #006AFF 0%, #0055FF 100%)',
+              padding: '8px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              color: '#FFFFFF',
+            }}
+          >
+            <div style={{ fontWeight: 800, fontSize: '15px', letterSpacing: '-0.3px', fontFamily: 'sans-serif' }}>
+              truecaller
+            </div>
+            <div style={{ fontSize: '12px', fontWeight: 600, color: 'rgba(255, 255, 255, 0.9)' }}>
+              SMS • {truecallerBanner.timeStr}
+            </div>
+            <button
+              type="button"
+              onClick={() => setTruecallerBanner(null)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#FFFFFF',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '2px',
+              }}
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          {/* Main White M-Pesa Body Card */}
+          <div style={{ background: '#FFFFFF', padding: '16px 18px 14px', color: '#111827', textAlign: 'left' }}>
+            {/* M-Pesa Badge & MPESA text */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <MpesaLogo size="small" />
+              <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#374151', letterSpacing: '0.5px' }}>
+                MPESA
+              </span>
+            </div>
+
+            {/* Big Green Amount */}
+            <div
+              style={{
+                fontSize: '24px',
+                fontWeight: 900,
+                color: '#00A859',
+                margin: '6px 0 2px 0',
+                letterSpacing: '-0.3px',
+                fontFamily: 'sans-serif',
+              }}
+            >
+              + KSH {truecallerBanner.amountKES.toLocaleString('en-US')}
+            </div>
+
+            {/* Subtitle text */}
+            <div style={{ fontSize: '14px', fontWeight: 600, color: '#374151' }}>
+              Received from <strong style={{ color: '#111827', fontWeight: 900 }}>{truecallerBanner.receivedFrom || 'Binarytrades'}</strong>
+            </div>
+          </div>
+
+          {/* Bottom Action Bar */}
+          <div
+            style={{
+              background: '#F9FAFB',
+              borderTop: '1px solid #E5E7EB',
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setTruecallerBanner(null)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                borderRight: '1px solid #E5E7EB',
+                padding: '11px',
+                fontSize: '13px',
+                fontWeight: 600,
+                color: '#4B5563',
+                cursor: 'pointer',
+                textAlign: 'center',
+              }}
+            >
+              Mark as read
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTruecallerBanner(null)
+                changeView('funds')
+              }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                padding: '11px',
+                fontSize: '13px',
+                fontWeight: 600,
+                color: '#4B5563',
+                cursor: 'pointer',
+                textAlign: 'center',
+              }}
+            >
+              View profile
+            </button>
+          </div>
         </div>
       )}
 
