@@ -2401,22 +2401,30 @@ export default function App() {
 
     const activeUserId = getValidUserId()
     const authUserId = getAuthenticatedUserId()
+    const targetUserId = authUserId || activeUserId
+    const userEmail = user?.email || `user_${targetUserId.substring(0, 8)}@binarypip.com`
+    const userName = user?.fullName || 'Client User'
 
     if (authUserId) {
       await ensureProfileAndWalletExistInSupabase(authUserId)
     }
 
     const payload = {
-      user_id: authUserId || activeUserId,
+      user_id: targetUserId,
       type: 'deposit',
       amount: depositAmount,
+      total_amount: totalAdded,
       asset: 'USD',
       method: network,
+      gateway_network: network,
       reference_id: reference || '',
+      reference_code: reference || '',
       details: {
         gateway_network: network,
         reference_code: reference || '',
         total_amount: totalAdded,
+        user_email: userEmail,
+        user_name: userName,
       },
       status: 'pending',
     }
@@ -2596,19 +2604,26 @@ export default function App() {
     let createdAt: string | undefined
 
     const activeUserId = getValidUserId()
+    const userEmail = user?.email || `user_${activeUserId.substring(0, 8)}@binarypip.com`
+    const userName = user?.fullName || 'Client User'
     await ensureProfileAndWalletExistInSupabase(activeUserId)
 
     const payload = {
       user_id: activeUserId,
       type: 'withdrawal',
       amount: withdrawalAmount,
+      total_amount: withdrawalAmount,
       asset: 'USD',
       method: network,
+      gateway_network: network,
       reference_id: destination,
+      reference_code: destination,
       details: {
         gateway_network: network,
         destination_address: destination,
         total_amount: withdrawalAmount,
+        user_email: userEmail,
+        user_name: userName,
       },
       status: 'pending',
     }
